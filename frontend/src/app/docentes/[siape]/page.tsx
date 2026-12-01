@@ -90,7 +90,7 @@ export default async function DocentePage({
                   {(doc.nota_objetiva / 100).toFixed(2)}
                 </span>
                 <span className="text-xs font-semibold tabular-nums text-slate-500">
-                  ({doc.nota_objetiva.toFixed(1)} / 1000)
+                  ({doc.nota_objetiva.toFixed(2)} / 1000)
                 </span>
               </div>
               <span
@@ -180,7 +180,7 @@ export default async function DocentePage({
                     {item.criterio}
                   </span>
                   <span className="text-sm font-extrabold tabular-nums text-emerald-400">
-                    {item.pontos.toFixed(1)}{" "}
+                    {item.pontos.toFixed(2)}{" "}
                     <span className="text-xs font-medium text-slate-500">
                       / {item.maximo} pts
                     </span>

@@ -110,7 +110,7 @@ def get_stats():
                 FROM docentes
                 GROUP BY lotacao
                 HAVING COUNT(*) >= 10
-                ORDER BY media_nota DESC, total_docentes DESC
+                ORDER BY media_nota DESC, AVG(anos_ufrn) DESC, total_docentes DESC, lotacao ASC
                 LIMIT 6
                 """
             ).fetchall()
@@ -215,7 +215,21 @@ def list_docentes(
         ).fetchone()[0]
 
         sort_dir = "ASC" if order == "asc" else "DESC"
-        order_sql = f"ORDER BY {sort_by} {sort_dir}, rank_geral ASC"
+        if sort_by == "nota_objetiva":
+            order_sql = (
+                f"ORDER BY nota_objetiva {sort_dir}, anos_ufrn DESC, admissao ASC, nome ASC, siape ASC"
+            )
+        elif sort_by == "anos_ufrn":
+            admissao_dir = "DESC" if order == "asc" else "ASC"
+            order_sql = (
+                f"ORDER BY anos_ufrn {sort_dir}, admissao {admissao_dir}, nota_objetiva DESC, nome ASC, siape ASC"
+            )
+        elif sort_by == "nota_comunidade":
+            order_sql = (
+                f"ORDER BY nota_comunidade {sort_dir}, total_avaliacoes DESC, nota_objetiva DESC, anos_ufrn DESC, admissao ASC, nome ASC, siape ASC"
+            )
+        else:
+            order_sql = f"ORDER BY nome {sort_dir}, anos_ufrn DESC, admissao ASC, siape ASC"
         offset = (page - 1) * limit
 
         rows = conn.execute(
@@ -257,7 +271,6 @@ def get_docente(siape: str):
             raise HTTPException(status_code=404, detail="Docente não encontrado")
 
         doc = dict(row)
-        doc["score_breakdown"] = build_breakdown_from_record(doc)
 
         lot_stats = conn.execute(
             """
@@ -270,13 +283,40 @@ def get_docente(siape: str):
             (doc["lotacao"],),
         ).fetchone()
 
+        doc["score_breakdown"] = build_breakdown_from_record(
+            doc, unit_size=lot_stats["total_na_lotacao"]
+        )
+
         rank_lotacao = conn.execute(
             """
             SELECT COUNT(*) + 1 AS pos
             FROM docentes
-            WHERE lotacao = ? AND (nota_objetiva > ? OR (nota_objetiva = ? AND rank_geral < ?))
+            WHERE lotacao = ? AND (
+                nota_objetiva > ?
+                OR (nota_objetiva = ? AND (
+                    anos_ufrn > ?
+                    OR (anos_ufrn = ? AND (
+                        admissao < ?
+                        OR (admissao = ? AND (
+                            nome < ?
+                            OR (nome = ? AND siape < ?)
+                        ))
+                    ))
+                ))
+            )
             """,
-            (doc["lotacao"], doc["nota_objetiva"], doc["nota_objetiva"], doc["rank_geral"]),
+            (
+                doc["lotacao"],
+                doc["nota_objetiva"],
+                doc["nota_objetiva"],
+                doc["anos_ufrn"],
+                doc["anos_ufrn"],
+                doc["admissao"],
+                doc["admissao"],
+                doc["nome"],
+                doc["nome"],
+                doc["siape"],
+            ),
         ).fetchone()[0]
 
         avaliacoes = [
@@ -406,7 +446,7 @@ def list_unidades(
             {where_q}
             GROUP BY lotacao
             HAVING COUNT(*) >= ?
-            ORDER BY media_nota DESC, total_docentes DESC
+            ORDER BY media_nota DESC, AVG(anos_ufrn) DESC, total_docentes DESC, lotacao ASC
             """,
             params,
         ).fetchall()

@@ -67,6 +67,8 @@ def init_db() -> None:
             );
 
             CREATE INDEX IF NOT EXISTS idx_docentes_nota ON docentes(nota_objetiva DESC);
+            CREATE INDEX IF NOT EXISTS idx_docentes_ranking ON docentes(nota_objetiva DESC, anos_ufrn DESC, admissao ASC, nome ASC);
+            CREATE INDEX IF NOT EXISTS idx_docentes_rank_geral ON docentes(rank_geral ASC);
             CREATE INDEX IF NOT EXISTS idx_docentes_lotacao ON docentes(lotacao);
             CREATE INDEX IF NOT EXISTS idx_docentes_formacao ON docentes(formacao);
             CREATE INDEX IF NOT EXISTS idx_docentes_classe ON docentes(classe_funcional);

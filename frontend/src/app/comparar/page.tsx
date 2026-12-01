@@ -74,7 +74,7 @@ function DocentePicker({
                   </p>
                 </div>
                 <span className="ml-2 shrink-0 font-bold tabular-nums text-emerald-400">
-                  {(r.nota_objetiva / 100).toFixed(2)}
+                  {(r.nota_objetiva / 100).toFixed(2)} ({r.nota_objetiva.toFixed(2)})
                 </span>
               </button>
             ))}
@@ -92,7 +92,11 @@ function DocentePicker({
               {formatTitleCase(selected.nome)}
             </Link>
             <p className="truncate text-xs text-slate-400">
-              {formatTitleCase(selected.lotacao)} · #{selected.rank_geral} Geral
+              {formatTitleCase(selected.lotacao)} ({selected.lotacao_stats.total_na_lotacao} doc.) · #{selected.rank_geral} Geral ·{" "}
+              {selected.anos_ufrn.toFixed(2)}a UFRN
+            </p>
+            <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-emerald-400">
+              {selected.nota_objetiva.toFixed(2)} / 1000 pts · Admissão {selected.admissao}
             </p>
           </div>
           <ScoreRing score={selected.nota_objetiva} size={54} />
@@ -162,62 +166,158 @@ function CompararContent() {
         />
       </div>
 
-      {docA && docB && (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0d121d] p-6 shadow-2xl space-y-4">
-          <h2 className="text-base font-bold text-white">
-            Comparativo Direto por Critério
-          </h2>
+      {docA && docB && (() => {
+        const leaderIsA = docA.rank_geral <= docB.rank_geral;
+        const leader = leaderIsA ? docA : docB;
+        const runner = leaderIsA ? docB : docA;
+        const totalDiff = Math.abs(docA.nota_objetiva - docB.nota_objetiva);
+        const diffs = docA.score_breakdown.map((itemA, idx) => {
+          const itemB = docB.score_breakdown[idx];
+          const leaderPts = leaderIsA ? itemA.pontos : itemB.pontos;
+          const runnerPts = leaderIsA ? itemB.pontos : itemA.pontos;
+          return {
+            criterio: itemA.criterio,
+            delta: Number((leaderPts - runnerPts).toFixed(2)),
+          };
+        });
+        const vantagens = diffs.filter((d) => d.delta > 0);
+        const desvantagens = diffs.filter((d) => d.delta < 0);
 
-          <div className="divide-y divide-white/[0.06]">
-            {docA.score_breakdown.map((itemA, idx) => {
-              const itemB = docB.score_breakdown[idx];
-              const winA = itemA.pontos > itemB.pontos;
-              const winB = itemB.pontos > itemA.pontos;
-              return (
-                <div
-                  key={itemA.criterio}
-                  className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-3 sm:items-center"
-                >
-                  <div
-                    className={`rounded-xl p-3.5 ${
-                      winA
-                        ? "border border-emerald-500/40 bg-emerald-500/10"
-                        : "border border-white/[0.06] bg-white/[0.02]"
-                    }`}
-                  >
-                    <span className="block text-sm font-extrabold tabular-nums text-white">
-                      {itemA.pontos.toFixed(1)} pts
-                    </span>
-                    <span className="text-xs text-slate-400">{itemA.valor}</span>
-                  </div>
+        return (
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0d121d] p-6 shadow-2xl space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-white">
+                Comparativo Direto por Critério
+              </h2>
+              <span className="text-xs font-semibold tabular-nums text-slate-400">
+                {docA.nota_objetiva.toFixed(2)} pts vs {docB.nota_objetiva.toFixed(2)} pts
+              </span>
+            </div>
 
-                  <div className="text-center">
-                    <span className="text-xs font-bold text-slate-200">
-                      {itemA.criterio}
+            {docA.nota_objetiva === docB.nota_objetiva ? (
+              <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-xs text-sky-200">
+                <strong className="text-white">
+                  Empate na nota objetiva ({docA.nota_objetiva.toFixed(2)} pts):
+                </strong>{" "}
+                desempate pelo maior tempo de UFRN —{" "}
+                {`${formatTitleCase(leader.nome)} (#${leader.rank_geral}, ${leader.anos_ufrn.toFixed(2)} anos, admissão ${leader.admissao})`}{" "}
+                fica à frente no ranking.
+              </div>
+            ) : (
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3.5 text-xs text-slate-200 space-y-1.5">
+                <p>
+                  <strong className="text-white">
+                    {formatTitleCase(leader.nome)} (#{leader.rank_geral})
+                  </strong>{" "}
+                  está{" "}
+                  <strong className="text-emerald-300 tabular-nums">
+                    +{totalDiff.toFixed(2)} pts
+                  </strong>{" "}
+                  à frente de{" "}
+                  <strong className="text-white">
+                    {formatTitleCase(runner.nome)} (#{runner.rank_geral})
+                  </strong>{" "}
+                  ({leader.nota_objetiva.toFixed(2)} vs{" "}
+                  {runner.nota_objetiva.toFixed(2)} pts — não houve empate).
+                </p>
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  {vantagens.map((v) => (
+                    <span
+                      key={v.criterio}
+                      className="rounded-lg bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-300 ring-1 ring-emerald-500/30"
+                    >
+                      +{v.delta.toFixed(2)} pts em {v.criterio}
                     </span>
-                    <span className="block text-[11px] text-slate-500">
-                      Teto: {itemA.maximo} pts
+                  ))}
+                  {desvantagens.map((d) => (
+                    <span
+                      key={d.criterio}
+                      className="rounded-lg bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-amber-300 ring-1 ring-amber-500/30"
+                    >
+                      {d.delta.toFixed(2)} pts em {d.criterio}
                     </span>
-                  </div>
-
-                  <div
-                    className={`rounded-xl p-3.5 sm:text-right ${
-                      winB
-                        ? "border border-emerald-500/40 bg-emerald-500/10"
-                        : "border border-white/[0.06] bg-white/[0.02]"
-                    }`}
-                  >
-                    <span className="block text-sm font-extrabold tabular-nums text-white">
-                      {itemB.pontos.toFixed(1)} pts
-                    </span>
-                    <span className="text-xs text-slate-400">{itemB.valor}</span>
-                  </div>
+                  ))}
                 </div>
-              );
-            })}
+              </div>
+            )}
+
+            <div className="divide-y divide-white/[0.06]">
+              {docA.score_breakdown.map((itemA, idx) => {
+                const itemB = docB.score_breakdown[idx];
+                const delta = Number((itemA.pontos - itemB.pontos).toFixed(2));
+                const winA = delta > 0;
+                const winB = delta < 0;
+                return (
+                  <div
+                    key={itemA.criterio}
+                    className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-3 sm:items-center"
+                  >
+                    <div
+                      className={`rounded-xl p-3.5 ${
+                        winA
+                          ? "border border-emerald-500/40 bg-emerald-500/10"
+                          : "border border-white/[0.06] bg-white/[0.02]"
+                      }`}
+                    >
+                      <span className="block text-sm font-extrabold tabular-nums text-white">
+                        {itemA.pontos.toFixed(2)} pts
+                      </span>
+                      <span className="block text-xs font-medium text-slate-300">
+                        {itemA.valor}
+                      </span>
+                      <span className="mt-1 block text-[11px] leading-snug text-slate-400">
+                        {itemA.descricao}
+                      </span>
+                    </div>
+
+                    <div className="text-center space-y-1">
+                      <span className="block text-xs font-bold text-slate-200">
+                        {itemA.criterio}
+                      </span>
+                      <span className="block text-[11px] text-slate-500">
+                        Teto: {itemA.maximo} pts
+                      </span>
+                      <span
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                          winA
+                            ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
+                            : winB
+                              ? "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30"
+                              : "bg-white/[0.05] text-slate-400"
+                        }`}
+                      >
+                        {delta === 0
+                          ? "Empate"
+                          : winA
+                            ? `+${delta.toFixed(2)} pts para A`
+                            : `+${Math.abs(delta).toFixed(2)} pts para B`}
+                      </span>
+                    </div>
+
+                    <div
+                      className={`rounded-xl p-3.5 sm:text-right ${
+                        winB
+                          ? "border border-emerald-500/40 bg-emerald-500/10"
+                          : "border border-white/[0.06] bg-white/[0.02]"
+                      }`}
+                    >
+                      <span className="block text-sm font-extrabold tabular-nums text-white">
+                        {itemB.pontos.toFixed(2)} pts
+                      </span>
+                      <span className="block text-xs font-medium text-slate-300">
+                        {itemB.valor}
+                      </span>
+                      <span className="mt-1 block text-[11px] leading-snug text-slate-400">
+                        {itemB.descricao}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

@@ -99,6 +99,12 @@ export function UnidadesClient({ initialItems }: { initialItems: UnidadeItem[] }
                   </span>
                   <span>·</span>
                   <span className="text-sky-400">{u.pct_de}% DE</span>
+                  {u.media_anos !== undefined && (
+                    <>
+                      <span>·</span>
+                      <span>{u.media_anos.toFixed(1)}a UFRN</span>
+                    </>
+                  )}
                 </div>
               </div>
             );
@@ -156,6 +162,9 @@ export function UnidadesClient({ initialItems }: { initialItems: UnidadeItem[] }
                   </p>
                   <p className="text-xs text-slate-500 tabular-nums">
                     Maior nota: {u.maior_nota.toFixed(1)} pts
+                    {u.media_anos !== undefined
+                      ? ` · Tempo médio UFRN: ${u.media_anos.toFixed(1)} anos`
+                      : ""}
                     {u.total_titulares !== undefined
                       ? ` · ${u.total_titulares} titulares`
                       : ""}

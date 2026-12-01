@@ -44,8 +44,8 @@ export function ScoreRing({ score, max = 1000, size = 60 }: ScoreRingProps) {
         <span className={`text-xs font-extrabold tabular-nums ${theme.text}`}>
           {(score / 100).toFixed(2)}
         </span>
-        <span className="mt-0.5 text-[9px] font-medium tabular-nums text-slate-500">
-          {Math.round(score)}
+        <span className="mt-0.5 text-[9px] font-medium tabular-nums text-slate-400">
+          {score.toFixed(2)}
         </span>
       </div>
     </div>

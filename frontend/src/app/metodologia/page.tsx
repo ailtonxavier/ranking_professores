@@ -37,7 +37,7 @@ const CRITERIOS = [
     titulo: "4. Trajetória & Progressão na UFRN",
     teto: "200 pts (20%)",
     itens: [
-      "Senioridade institucional (até 135 pts): curva logarítmica contínua baseada nos anos de serviço na UFRN (evita empates artificiais)",
+      "Senioridade institucional (até 135 pts): curva logarítmica contínua baseada nos anos de serviço na UFRN com teto em 45 anos",
       "Velocidade e eficiência de progressão funcional (até 65 pts): avalia o nível da carreira alcançado em relação ao tempo de casa",
     ],
   },
@@ -46,7 +46,7 @@ const CRITERIOS = [
     teto: "100 pts (10%)",
     itens: [
       "Vínculo efetivo permanente (75 pts), Colaborador/Cedido/Visitante (55–60 pts), Substituto/Temporário (40 pts)",
-      "Fator de consolidação na unidade acadêmica (até 25 pts): pondera a qualificação e o porte do departamento de lotação",
+      "Fator de consolidação na unidade acadêmica (até 25 pts): pondera 65% da qualificação individual e 35% do porte da unidade de lotação (curva logarítmica até 120 docentes)",
     ],
   },
 ];
@@ -107,6 +107,38 @@ export default function MetodologiaPage() {
             </ul>
           </div>
         ))}
+      </div>
+
+      <div className="rounded-2xl border border-sky-500/25 bg-[#0d121d] p-6 shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-white flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 text-sky-400" />
+            Critérios de Desempate do Ranking
+          </h2>
+          <span className="rounded-full bg-sky-500/15 px-3 py-0.5 text-xs font-extrabold text-sky-300 ring-1 ring-sky-500/30">
+            Ordem determinística
+          </span>
+        </div>
+        <ul className="mt-3.5 space-y-2 text-xs text-slate-300">
+          <li className="flex items-start gap-2.5">
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+            <span>
+              <strong className="text-white">1º — Tempo de UFRN:</strong> em caso de empate na nota objetiva, vence o docente com maior tempo de serviço na instituição (mais anos de UFRN e, persistindo o empate no arredondamento, data de admissão mais antiga).
+            </span>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+            <span>
+              <strong className="text-white">2º — Ordem Alfabética:</strong> se a pontuação e a data de admissão forem idênticas, o desempate ocorre por ordem alfabética do nome (e matrícula SIAPE).
+            </span>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+            <span>
+              <strong className="text-white">Ranking de Unidades Acadêmicas:</strong> em caso de empate na média de pontuação da unidade, o desempate prioriza o maior tempo médio de UFRN do quadro docente, seguido pelo total de docentes.
+            </span>
+          </li>
+        </ul>
       </div>
     </div>
   );

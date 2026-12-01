@@ -370,12 +370,21 @@ export function RankingDashboard({
                 Pódio Geral UFRN
               </h2>
             </div>
-            <Link
-              href="/metodologia"
-              className="text-xs font-semibold text-sky-400 hover:text-sky-300 transition-colors"
-            >
-              Como a nota é calculada →
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link
+                href={`/comparar?a=${topThree[0].siape}&b=${topThree[1].siape}`}
+                className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
+              >
+                Comparar 1º × 2º →
+              </Link>
+              <span className="text-slate-700">·</span>
+              <Link
+                href="/metodologia"
+                className="text-xs font-semibold text-sky-400 hover:text-sky-300 transition-colors"
+              >
+                Como a nota é calculada →
+              </Link>
+            </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -429,14 +438,14 @@ export function RankingDashboard({
                       </div>
                       <div>
                         <span className="block text-[10px] text-slate-500">Trajet.</span>
-                        <span className="text-xs font-bold tabular-nums text-emerald-400">
-                          {doc.pts_experiencia.toFixed(0)}
+                        <span className="text-[11px] font-bold tabular-nums text-emerald-400">
+                          {doc.pts_experiencia.toFixed(2)}
                         </span>
                       </div>
                       <div>
                         <span className="block text-[10px] text-slate-500">Vínc.</span>
-                        <span className="text-xs font-bold tabular-nums text-sky-400">
-                          {doc.pts_vinculo.toFixed(0)}
+                        <span className="text-[11px] font-bold tabular-nums text-sky-400">
+                          {doc.pts_vinculo.toFixed(2)}
                         </span>
                       </div>
                     </div>
@@ -477,6 +486,7 @@ export function RankingDashboard({
                 </strong>{" "}
                 professores
                 {hasActiveFilters ? " (filtrado)" : ""}
+                {" · Desempate: maior tempo de UFRN"}
               </p>
             </div>
 
@@ -700,7 +710,7 @@ export function RankingDashboard({
                     <span
                       className={`lg:hidden rounded-lg px-2.5 py-1 text-xs font-extrabold tabular-nums ring-1 ${theme.bg} ${theme.text} ${theme.ring}`}
                     >
-                      {(doc.nota_objetiva / 100).toFixed(2)} ({doc.nota_objetiva.toFixed(1)})
+                      {(doc.nota_objetiva / 100).toFixed(2)} ({doc.nota_objetiva.toFixed(2)})
                     </span>
                   </div>
 
@@ -760,7 +770,7 @@ export function RankingDashboard({
                           {(doc.nota_objetiva / 100).toFixed(2)}
                         </span>
                         <span className="text-xs font-bold tabular-nums text-slate-300">
-                          {doc.nota_objetiva.toFixed(1)}
+                          {doc.nota_objetiva.toFixed(2)}
                         </span>
                       </div>
                       <div className="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-white/[0.07]">

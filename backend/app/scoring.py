@@ -46,12 +46,12 @@ VINCULO_POINTS: dict[str, tuple[float, str]] = {
 }
 
 
-def parse_admissao(admissao_raw: str) -> tuple[str, float]:
+def parse_admissao(admissao_raw: str, reference_now: datetime | None = None) -> tuple[str, float]:
     clean = admissao_raw.strip()
     date_part = clean.split(" ")[0] if clean else ""
     try:
         dt = datetime.strptime(date_part, "%Y/%m/%d").replace(tzinfo=timezone.utc)
-        now = datetime.now(timezone.utc)
+        now = reference_now or datetime.now(timezone.utc)
         years = max(0.05, (now - dt).days / 365.25)
         return dt.strftime("%Y-%m-%d"), round(years, 2)
     except ValueError:
@@ -78,12 +78,16 @@ def compute_experience_and_progression(anos_ufrn: float, classe_nivel: int, pts_
     return round(min(200.0, senioridade + progressao + fine_tune * 0.1), 2)
 
 
-def compute_score(row: dict[str, str], unit_size: int = 20) -> dict[str, Any]:
+def compute_score(
+    row: dict[str, str],
+    unit_size: int = 20,
+    reference_now: datetime | None = None,
+) -> dict[str, Any]:
     formacao = row.get("formacao", "").strip()
     classe = row.get("classe_funcional", "").strip()
     jornada = row.get("tipo_jornada_trabalho", "").strip()
     vinculo = row.get("vinculo", "").strip()
-    admissao_iso, anos_ufrn = parse_admissao(row.get("admissao", ""))
+    admissao_iso, anos_ufrn = parse_admissao(row.get("admissao", ""), reference_now=reference_now)
 
     pts_titulacao, _ = TITULACAO_POINTS.get(formacao, (30.0, f"Titulação: {formacao or 'N/A'}"))
     pts_classe, classe_nivel, _ = CLASSE_POINTS.get(classe, (65.0, 1, f"Classe: {classe or 'N/A'}"))
@@ -114,7 +118,10 @@ def compute_score(row: dict[str, str], unit_size: int = 20) -> dict[str, Any]:
     }
 
 
-def build_breakdown_from_record(record: dict[str, Any]) -> list[dict[str, Any]]:
+def build_breakdown_from_record(
+    record: dict[str, Any],
+    unit_size: int | None = None,
+) -> list[dict[str, Any]]:
     formacao = record["formacao"]
     classe = record["classe_funcional"]
     jornada = record["tipo_jornada_trabalho"]
@@ -125,7 +132,25 @@ def build_breakdown_from_record(record: dict[str, Any]) -> list[dict[str, Any]]:
     _, reason_tit = TITULACAO_POINTS.get(formacao, (30.0, f"Titulação: {formacao}"))
     _, _, reason_classe = CLASSE_POINTS.get(classe, (65.0, 1, f"Classe: {classe}"))
     _, reason_regime = REGIME_POINTS.get(jornada, (80.0, f"Regime: {jornada}"))
-    _, reason_vinculo = VINCULO_POINTS.get(vinculo, (40.0, f"Vínculo: {vinculo}"))
+    pts_vinculo_base, reason_vinculo = VINCULO_POINTS.get(
+        vinculo, (40.0, f"Vínculo: {vinculo}")
+    )
+
+    pts_vinculo = round(float(record["pts_vinculo"]), 2)
+    bonus_vinculo = round(max(0.0, pts_vinculo - pts_vinculo_base), 2)
+    if unit_size is not None:
+        unit_desc = f"qualificação + porte da unidade ({unit_size} docentes)"
+    else:
+        unit_desc = "qualificação + porte da unidade"
+
+    if anos_ufrn >= 45.0:
+        exp_desc = (
+            f"Senioridade no teto de 45 anos (admissão em {admissao}) + taxa de progressão na carreira"
+        )
+    else:
+        exp_desc = (
+            f"Senioridade acumulada desde {admissao} (curva com teto de 45 anos) + taxa de progressão na carreira"
+        )
 
     return [
         {
@@ -153,14 +178,31 @@ def build_breakdown_from_record(record: dict[str, Any]) -> list[dict[str, Any]]:
             "criterio": "Trajetória & Progressão na UFRN",
             "pontos": round(float(record["pts_experiencia"]), 2),
             "maximo": 200.0,
-            "valor": f"{anos_ufrn:.1f} anos",
-            "descricao": f"Senioridade acumulada desde {admissao} + taxa de progressão na carreira",
+            "valor": f"{anos_ufrn:.2f} anos",
+            "descricao": exp_desc,
         },
         {
             "criterio": "Vínculo & Inserção Institucional",
-            "pontos": round(float(record["pts_vinculo"]), 2),
+            "pontos": pts_vinculo,
             "maximo": 100.0,
             "valor": vinculo,
-            "descricao": f"{reason_vinculo} + fator de consolidação na unidade",
+            "descricao": f"{reason_vinculo}: {pts_vinculo_base:.0f} pts base + {bonus_vinculo:.2f} pts de bônus ({unit_desc})",
         },
     ]
+
+
+def ranking_sort_key(record: dict[str, Any]) -> tuple[float, float, str, str, str]:
+    """
+    Chave canônica de ordenação do ranking geral:
+    1) Maior nota objetiva
+    2) Desempate por maior tempo de UFRN (anos_ufrn decrescente e, em caso de empate
+       no arredondamento, admissao crescente — data de ingresso mais antiga)
+    3) Ordem alfabética por nome e matrícula SIAPE
+    """
+    return (
+        -float(record["nota_objetiva"]),
+        -float(record["anos_ufrn"]),
+        str(record["admissao"]),
+        str(record["nome"]),
+        str(record["siape"]),
+    )
